@@ -1,0 +1,41 @@
+# ============================================================
+#  নিরাপত্তা ও রাউটিং কনফিগারেশন (.htaccess)
+# ============================================================
+
+# 1. ফোল্ডারের ফাইল তালিকা দেখা বন্ধ (Security)
+Options -Indexes
+
+# 2. হোম পেজ সেট
+DirectoryIndex index.php
+
+# 3. সিস্টেম ফোল্ডার সুরক্ষিত
+RewriteEngine On
+RewriteRule ^(config|core|assets)($|/) - [F,L]
+
+# 4. ডাটাবেস/ব্যাকআপ ফাইলে সরাসরি প্রবেশ বন্ধ (database.sql ইত্যাদি)
+<FilesMatch "\.(sql|log|bak|ini|md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# 5. নিরাপত্তা হেডার (XSS/ক্লিকজ্যাকিং প্রতিরোধ)
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# 6. পুরনো /admin ফোল্ডারের লিংক → নতুন এডমিন প্যানেল
+RewriteRule ^admin(/.*)?$ admin.php [R=302,L]
+
+# 7. ঐচ্ছিক: ক্লিন API URL
+# ব্যবহার: yourdomain.com/api/UID/KEY -> api.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api/([^/]+)/([^/]+)$ api.php?uid=$1&key=$2 [L,QSA]
